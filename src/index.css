@@ -1,0 +1,94 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Base scrollbar styling */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(2, 6, 23, 0.4);
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(30, 41, 59, 0.8);
+  border-radius: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 158, 11, 0.4);
+}
+
+/* Smooth custom fade in animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Styling sub-resets */
+html, body {
+  background-color: #020617;
+  color: #f8fafc;
+}
+
+/* Bold Typography Custom Theme Classes */
+.hero-text {
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(3rem, 6vw, 7rem);
+  line-height: 0.85;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+}
+
+.stencil-text {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.stat-card {
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  padding: 24px;
+  border-radius: 4px;
+}
+
+.accent-army {
+  color: #4ade80 !important;
+}
+
+.accent-navy {
+  color: #38bdf8 !important;
+}
+
+.accent-iaf {
+  color: #f87171 !important;
+}
+
+/* Custom Text Stroke for high impact bold look */
+.text-stroke-94a3b8 {
+  -webkit-text-stroke: 1px #94a3b8;
+}
+
+/* Global rounded element refinement for technical blocky army/navy stencil aesthetic */
+.rounded-xl, .rounded-2xl {
+  border-radius: 4px !important;
+}
+.rounded-lg {
+  border-radius: 2px !important;
+}
+
