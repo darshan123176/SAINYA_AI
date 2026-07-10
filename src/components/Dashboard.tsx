@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { LayoutDashboard, FileText, Award, Compass, TrendingUp, RefreshCw, Trash2, Shield, Brain } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, PieChart, Pie, Cell, Legend } from "recharts";
 import { DashboardStats } from "../types";
+import { getLocalDashboardStats, deleteLocalQuizHistory } from "../data/fallbackData";
 
 export default function Dashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -13,11 +14,16 @@ export default function Dashboard() {
     setError(null);
     try {
       const res = await fetch("/api/dashboard-stats");
-      if (!res.ok) throw new Error("Could not retrieve dashboard statistics.");
+      const contentType = res.headers.get("content-type");
+      if (!res.ok || (contentType && contentType.includes("text/html"))) {
+        throw new Error("Local dashboard fallback triggered");
+      }
       const data = await res.json();
       setStats(data);
     } catch (err: any) {
-      setError(err.message || "An unexpected error occurred while loading dashboard metrics.");
+      console.warn("Using SainyaAI local browser analytics store:", err);
+      const localStats = getLocalDashboardStats();
+      setStats(localStats);
     } finally {
       setLoading(false);
     }
@@ -31,11 +37,15 @@ export default function Dashboard() {
     if (!confirm("Are you sure you want to remove this quiz score record?")) return;
     try {
       const res = await fetch(`/api/quiz-history/${id}`, { method: "DELETE" });
-      if (res.ok) {
-        fetchStats(); // Reload stats
+      const contentType = res.headers.get("content-type");
+      if (!res.ok || (contentType && contentType.includes("text/html"))) {
+        throw new Error("Local delete fallback needed");
       }
+      fetchStats(); // Reload stats
     } catch (err) {
-      console.error("Failed to delete score record", err);
+      console.warn("Deleting history record from local storage:", err);
+      deleteLocalQuizHistory(id);
+      fetchStats(); // Refresh local stats
     }
   };
 

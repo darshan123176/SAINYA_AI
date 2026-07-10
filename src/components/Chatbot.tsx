@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { MessageSquare, Send, Shield, AlertTriangle, BookOpen, Trash2, HelpCircle } from "lucide-react";
+import { getFallbackChatAnswer } from "../data/fallbackData";
 
 interface Message {
   sender: "user" | "bot";
@@ -57,8 +58,9 @@ export default function Chatbot() {
         body: JSON.stringify({ message: textToSend })
       });
 
-      if (!res.ok) {
-        throw new Error("Chat service returned an error. Please try again.");
+      const contentType = res.headers.get("content-type");
+      if (!res.ok || (contentType && contentType.includes("text/html"))) {
+        throw new Error("Chat service is unavailable");
       }
 
       const data = await res.json();
@@ -71,7 +73,14 @@ export default function Chatbot() {
 
       setMessages((prev) => [...prev, botMsg]);
     } catch (err: any) {
-      setError(err.message || "Could not reach SainyaAI. Please check server.");
+      console.warn("Using local SainyaAI fallback chatbot advisor:", err);
+      const fallbackAnswer = getFallbackChatAnswer(textToSend);
+      const botMsg: Message = {
+        sender: "bot",
+        text: `**[SainyaAI Local Advisor Mode]**\n\n${fallbackAnswer}`,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      setMessages((prev) => [...prev, botMsg]);
     } finally {
       setLoading(false);
     }

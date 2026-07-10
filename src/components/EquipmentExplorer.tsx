@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Search, Filter, Shield, Info, RotateCcw, AlertTriangle, Compass } from "lucide-react";
 import { Equipment } from "../types";
+import { FALLBACK_EQUIPMENT } from "../data/fallbackData";
 
 export default function EquipmentExplorer() {
   const [equipments, setEquipments] = useState<Equipment[]>([]);
@@ -19,11 +20,32 @@ export default function EquipmentExplorer() {
     try {
       const url = `/api/equipment?search=${encodeURIComponent(searchTerm)}&service=${selectedService}&category=${selectedCategory}`;
       const res = await fetch(url);
-      if (!res.ok) throw new Error("Failed to load equipment profiles");
+      const contentType = res.headers.get("content-type");
+      if (!res.ok || (contentType && contentType.includes("text/html"))) {
+        throw new Error("API endpoint not active");
+      }
       const data = await res.json();
       setEquipments(data);
     } catch (err: any) {
-      setError(err.message || "An unexpected error occurred");
+      console.warn("Using local SainyaAI fallback equipment directory:", err);
+      // Direct local filtering fallback
+      let results = [...FALLBACK_EQUIPMENT];
+      if (searchTerm) {
+        const lowerSearch = searchTerm.toLowerCase();
+        results = results.filter(eq => 
+          eq.name.toLowerCase().includes(lowerSearch) ||
+          eq.description.toLowerCase().includes(lowerSearch) ||
+          eq.category.toLowerCase().includes(lowerSearch) ||
+          eq.origin.toLowerCase().includes(lowerSearch)
+        );
+      }
+      if (selectedService && selectedService !== "All") {
+        results = results.filter(eq => eq.service === selectedService);
+      }
+      if (selectedCategory && selectedCategory !== "All") {
+        results = results.filter(eq => eq.category === selectedCategory);
+      }
+      setEquipments(results);
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Award, BookOpen, Clock, CheckCircle2, XCircle, ChevronRight, HelpCircle, AlertTriangle, RefreshCw, Trophy, FileText } from "lucide-react";
 import { DocumentRecord, Quiz, QuizQuestion } from "../types";
+import { FALLBACK_DOCUMENTS, getFallbackQuiz, saveLocalQuizHistory } from "../data/fallbackData";
 
 const STUDY_TOPICS = [
   { id: "all", name: "Comprehensive General Defence Syllabus (Tri-Service)" },
@@ -29,12 +30,15 @@ export default function QuizGenerator() {
   const fetchDocuments = async () => {
     try {
       const res = await fetch("/api/documents");
-      if (res.ok) {
-        const data = await res.json();
-        setDocuments(data);
+      const contentType = res.headers.get("content-type");
+      if (!res.ok || (contentType && contentType.includes("text/html"))) {
+        throw new Error("API not active");
       }
+      const data = await res.json();
+      setDocuments(data);
     } catch (err) {
-      console.error("Failed to load documents", err);
+      console.warn("Using local SainyaAI fallback document profiles for quiz selection:", err);
+      setDocuments(FALLBACK_DOCUMENTS);
     }
   };
 
@@ -71,8 +75,9 @@ export default function QuizGenerator() {
         body: JSON.stringify(bodyPayload)
       });
 
-      if (!res.ok) {
-        throw new Error("Failed to generate quiz. Check API configurations.");
+      const contentType = res.headers.get("content-type");
+      if (!res.ok || (contentType && contentType.includes("text/html"))) {
+        throw new Error("Local quiz generator fallback triggered");
       }
 
       const quizData = await res.json();
@@ -82,7 +87,9 @@ export default function QuizGenerator() {
 
       setActiveQuiz(quizData);
     } catch (err: any) {
-      setQuizError(err.message || "An unexpected error occurred during quiz generation.");
+      console.warn("Using SainyaAI local mock test generator:", err);
+      const offlineQuiz = getFallbackQuiz(topicName, 5);
+      setActiveQuiz(offlineQuiz);
     } finally {
       setLoadingQuiz(false);
     }
@@ -123,11 +130,21 @@ export default function QuizGenerator() {
           total: activeQuiz.questions.length,
         })
       });
-      if (res.ok) {
-        setQuizSaved(true);
+
+      const contentType = res.headers.get("content-type");
+      if (!res.ok || (contentType && contentType.includes("text/html"))) {
+        throw new Error("Local storage save needed");
       }
+
+      setQuizSaved(true);
     } catch (err) {
-      console.error("Failed to save quiz score in history log", err);
+      console.warn("Saving quiz score record to local browser memory:", err);
+      saveLocalQuizHistory({
+        title: activeQuiz.quizTitle || "Defence Practice Quiz",
+        score,
+        total: activeQuiz.questions.length
+      });
+      setQuizSaved(true);
     }
   };
 
